@@ -274,6 +274,43 @@ export function formatLocalizedFromUTC(utc, timePrefs, format = 'dddd, MMMM D') 
 }
 
 /**
+ * formatRelativeDate
+ * @param {String} pastUtc - Zulu timestamp (Integer hammertime also OK) representing a past date
+ * @param {Object} timePrefs - object containing timezoneAware Boolean and timezoneName String
+ * @param {String} [dateFormat] - optional moment display format string; default is 'YYYY-MM-DD'
+ *
+ * @return {String} formatted relative date message, e.g., 'Today', 'Yesterday', '5 days ago', or '2025-01-15'
+ */
+export function formatRelativeDate(pastUtc, timePrefs, dateFormat = 'YYYY-MM-DD') {
+  if (pastUtc instanceof Date) {
+    throw new Error('`pastUtc` must be a ISO-formatted String timestamp or integer hammertime!');
+  }
+
+  // Get the end of day for the past date
+  const pastEndOfDay = getLocalizedCeiling(pastUtc, timePrefs);
+
+  // Get the current date (end of day)
+  const now = new Date();
+  const currentEndOfDay = getLocalizedCeiling(now.toISOString(), timePrefs);
+
+  // Calculate the difference in milliseconds and convert to days
+  const diffMs = currentEndOfDay - pastEndOfDay;
+  const diffDays = Math.round(diffMs / TWENTY_FOUR_HRS);
+
+  // Return appropriate message based on the difference
+  if (diffDays < 1) {
+    return 'Today';
+  } else if (diffDays < 2) {
+    return 'Yesterday';
+  } else if (diffDays <= 30) {
+    return `${diffDays} days ago`;
+  } else {
+    const timezone = getTimezoneFromTimePrefs(timePrefs);
+    return moment.utc(pastUtc).tz(timezone).format(dateFormat);
+  }
+}
+
+/**
  * getLocalizedCeiling
  * @param {String} utc - Zulu timestamp (Integer hammertime also OK)
  * @param {Object} timePrefs - object containing timezoneAware Boolean and timezoneName String
